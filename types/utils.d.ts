@@ -1,0 +1,17 @@
+export function normalizeUrl(input: string | URL, name?: string): string;
+export function parseUrl(input: string | URL, name?: string): URL;
+export function resolveHttpUrl(value: string, base?: string | URL): string | null;
+export function assertSafeUrl(url: URL, options?: { allowPrivateNetwork?: boolean }): URL;
+export function isPrivateHost(hostname: string): boolean;
+export function sanitizeUrl(input: string | URL): string | undefined;
+export function normalizeHeaders(init?: Record<string, unknown> | Headers | Array<[string, string]> | null): Record<string, string>;
+export function mergeHeaders(...layers: Array<Record<string, unknown> | Headers | Array<[string, string]> | null | undefined>): Record<string, string>;
+export function isPlainObject(value: unknown): value is Record<string, unknown>;
+export function assertString(value: unknown, name: string): string;
+export function assertBoolean(value: unknown, name: string): boolean;
+export function assertInteger(value: unknown, name: string, range?: { min?: number; max?: number }): number;
+export function assertNumber(value: unknown, name: string, range?: { min?: number; max?: number }): number;
+export function assertOneOf<T>(value: T, name: string, allowed: readonly T[]): T;
+export function assertPlainObject(value: unknown, name: string): Record<string, unknown>;
+export function createLimiter(minInterval: number): <T>(task: () => Promise<T> | T) => Promise<T>;
+export function mapLimit<T, R>(items: readonly T[], limit: number, task: (item: T, index: number) => Promise<R>): Promise<R[]>;
