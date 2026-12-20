@@ -9,7 +9,7 @@ One shared HTTP engine, small provider-specific scrapers on top, and a consisten
 - Runtime-agnostic core built on `fetch`, `AbortController`, `URL` and `URLSearchParams`. No Node, Bun or Deno specific APIs in `src/`.
 - Shared HTTP client: GET/POST/PUT/PATCH/DELETE, query params, JSON and form bodies, timeouts, `AbortSignal`, retries with exponential backoff, redirect handling and response size limits.
 - Safe by default: private, loopback and link-local destinations are blocked, every redirect hop is revalidated, and credentials never end up in error messages.
-- Scrapers: TikTok downloader (tikwm), website screenshots (Microlink), YouTube downloader (Savetube), and a generic `scrape()` / `fetchPage()`.
+- Scrapers: TikTok downloader (tikwm), website screenshots (Microlink), YouTube downloader (Savetube), social media downloaders (Instagram, Facebook, Twitter/X, Pinterest, Threads, Reddit, Spotify, SoundCloud, CapCut, MediaFire, SnackVideo, plus the multi-platform `savvy`), and a generic `scrape()` / `fetchPage()`.
 - Typed errors (`ScrapeError`, `RequestError`, `TimeoutError`, `ValidationError`, `ResponseError`).
 - TypeScript declarations included.
 - One runtime dependency: `cheerio`, loaded lazily and only used by `scrape()`.
@@ -202,16 +202,86 @@ const result = await savetube.download("https://youtu.be/xxxx", { type: "audio",
 console.log(result.data.audio[0].url);
 ```
 
+### Social media downloaders
+
+`instagram`, `facebook`, `twitter` (alias `x`), `pinterest`, `threads`, `reddit`, `spotify`, `soundcloud`, `capcut`, `mediafire` and `snackvideo` each expose `download(url, options?)`, `isValidUrl(url)` and `normalizeUrl(url)`. `social.download(url)` auto-detects the platform.
+
+```js
+import { social, instagram } from "@asuma-labs/scrape";
+
+const result = await social.download("https://www.instagram.com/reel/Cabc123/");
+console.log(result.data.media[0].url);
+
+const reel = await instagram.download("https://www.instagram.com/reel/Cabc123/", { includeRaw: true });
+```
+
+All of them return the same shape (`provider` is the platform name):
+
+```js
+{
+  status: true,
+  code: 200,
+  provider: "instagram",
+  data: {
+    platform, url, id, title, description,
+    author: { name, username, avatar },
+    thumbnail, duration, // seconds
+    media: [{ type: "video" | "image" | "audio" | "file", url, quality, width, height, extension, size }]
+  }
+  // raw: provider payload, only with { includeRaw: true }
+}
+```
+
+Unknown fields are `null`, media URLs are deduplicated, and only `http`/`https` URLs on public hosts are returned. Options: `includeRaw` (default `false`), plus any request option.
+
+These scrapers only read what a platform exposes publicly — Open Graph/Twitter Card tags, JSON-LD, embedded page JSON, oEmbed, Reddit's public `.json` view and Twitter's syndication endpoint. There are no cookies and no login-wall or challenge bypass, so expect `ERR_NO_MEDIA` for private, login-walled, age-restricted or removed posts. Per platform:
+
+| Platform | Notes |
+| --- | --- |
+| Instagram / Facebook / Threads | Public page media fields (`video_url`, `display_url`, `browser_native_hd_url`/`sd_url`, og tags). Often login-walled; carousels may only expose the first items. |
+| Twitter/X | Syndication endpoint; video variants sorted by bitrate, plus photos. Text-only tweets throw `ERR_NO_MEDIA`. |
+| Pinterest | Embedded pin renditions (video qualities + original image), falling back to og tags. |
+| Reddit | Public `.json` post view: hosted video (video-only DASH fallback, no audio track), galleries, direct media links. |
+| Spotify | oEmbed + embed page: metadata, artwork and the 30s preview audio only. Full tracks are DRM-protected and never returned. |
+| SoundCloud | oEmbed metadata/artwork/duration. A progressive stream is only returned when the track page itself embeds a resolvable stream URL (no `client_id` is hardcoded), so metadata + artwork is a normal result. |
+| CapCut / SnackVideo | Public template/post page media (og tags and embedded JSON). |
+| MediaFire | The file page's download button, filename and size. Password-protected files throw `ERR_NO_MEDIA`. |
+
+### `savvy.download(url, options?)`
+
+A multi-platform downloader adapted from a scraper by ZenzzXD, based on the Reels Downloader by Savvy app. Unlike the scrapers above it uses two third-party providers — SaveTheVideo first, then GetInDevice as a fallback — so it can often fetch posts whose public page exposes no media, at the cost of depending on those services.
+
+```js
+import { savvy, social } from "@asuma-labs/scrape";
+
+const result = await savvy.download("https://vimeo.com/123456");
+console.log(result.provider); // "savethevideo" or "getindevice", whichever succeeded
+console.log(result.data.media);
+
+// Force one provider, or call it directly:
+await savvy.download(url, { provider: "getindevice" });
+await savvy.saveTheVideo(url);
+await savvy.getInDevice(url);
+
+// Or opt in per call from the auto-detecting downloader. The fallback runs
+// when direct extraction finds no media, and for platforms only savvy supports:
+await social.download(url, { fallback: "savvy" });
+```
+
+Results use the same unified shape as the other social downloaders; media items additionally carry `formatId`, `resolution`, `vcodec` and `acodec` when the provider reports them. Options: `provider` (`"auto"` default, `"savethevideo"`, `"getindevice"`), `pollInterval` (ms between SaveTheVideo task polls, default `1000`), `maxPolls` (default `30`), `endpoints: { savethevideo, getindevice }` base-URL overrides, `includeRaw`, plus any request option. Polling respects the abort `signal`. When both providers fail in auto mode, a `ResponseError` with code `ERR_PROVIDER` is thrown and `error.details.providers` lists each provider's failure. The GetInDevice token is never included in results or errors.
+
+Supported platforms: Instagram, TikTok, Facebook, Threads, Twitter/X, Pinterest, Reddit, Dailymotion, LinkedIn, Vimeo, Twitch, Telegram, Tumblr, SoundCloud, VK, Snapchat, Bilibili, Imgur, Douyin, ESPN, IMDB, TED, NineGag, ShareChat, Likee and Kwai (including short domains such as `fb.watch`, `pin.it`, `t.me`, `vm.tiktok.com`). YouTube is not supported here; use `savetube`. `savvy.isValidUrl(url)` and `savvy.normalizeUrl(url)` are also available.
+
 ## Error handling
 
 All errors extend `ScrapeError` and carry `code`, and when available `status`, a sanitized `url` and `details`.
 
 | Class | Typical codes |
 | --- | --- |
-| `ValidationError` | `ERR_VALIDATION`, `ERR_BLOCKED_URL`, `ERR_INVALID_TIKTOK_URL` |
+| `ValidationError` | `ERR_VALIDATION`, `ERR_BLOCKED_URL`, `ERR_INVALID_TIKTOK_URL`, `ERR_INVALID_<PLATFORM>_URL`, `ERR_UNSUPPORTED_URL` |
 | `RequestError` | `ERR_NETWORK`, `ERR_ABORTED`, `ERR_TOO_MANY_REDIRECTS` |
 | `TimeoutError` | `ERR_TIMEOUT` |
-| `ResponseError` | `ERR_HTTP`, `ERR_INVALID_JSON`, `ERR_TOO_LARGE`, `ERR_PROVIDER`, `ERR_RATE_LIMITED`, `ERR_SCREENSHOT_FAILED`, `ERR_DECRYPT` |
+| `ResponseError` | `ERR_HTTP`, `ERR_INVALID_JSON`, `ERR_TOO_LARGE`, `ERR_PROVIDER`, `ERR_PROVIDER_RESPONSE`, `ERR_NO_MEDIA`, `ERR_RATE_LIMITED`, `ERR_SCREENSHOT_FAILED`, `ERR_DECRYPT` |
 
 ```js
 import { tiktok, ScrapeError, TimeoutError } from "@asuma-labs/scrape";

@@ -298,6 +298,96 @@ export interface Savetube {
   download(url: string | URL, options?: SavetubeOptions): Promise<SavetubeResult>;
 }
 
+export type SocialPlatform =
+  | "instagram"
+  | "facebook"
+  | "twitter"
+  | "pinterest"
+  | "threads"
+  | "reddit"
+  | "spotify"
+  | "soundcloud"
+  | "capcut"
+  | "mediafire"
+  | "snackvideo";
+
+export type SocialMediaType = "video" | "image" | "audio" | "file";
+
+export interface SocialMedia {
+  type: SocialMediaType;
+  url: string;
+  quality: string | null;
+  width: number | null;
+  height: number | null;
+  extension: string | null;
+  size: number | null;
+  /** Present on Savvy results. */
+  formatId?: string | null;
+  resolution?: string | null;
+  vcodec?: string | null;
+  acodec?: string | null;
+}
+
+export interface SocialAuthor {
+  name: string | null;
+  username: string | null;
+  avatar: string | null;
+}
+
+export interface SocialData {
+  platform: string;
+  url: string;
+  id: string | null;
+  title: string | null;
+  description: string | null;
+  author: SocialAuthor;
+  thumbnail: string | null;
+  duration: number | null;
+  media: SocialMedia[];
+}
+
+export interface SocialResult {
+  status: true;
+  code: 200;
+  provider: string;
+  data: SocialData;
+  raw?: unknown;
+}
+
+export interface SocialDownloadOptions extends ProviderOptions {
+  includeRaw?: boolean;
+}
+
+export interface SocialDownloader {
+  download(url: string | URL, options?: SocialDownloadOptions): Promise<SocialResult>;
+  isValidUrl(url: unknown): boolean;
+  normalizeUrl(url: string | URL): string;
+}
+
+export interface Social {
+  download(
+    url: string | URL,
+    options?: SocialDownloadOptions & SavvyOptions & { fallback?: false | "savvy" }
+  ): Promise<SocialResult>;
+  isValidUrl(url: unknown): boolean;
+  readonly platforms: readonly SocialPlatform[];
+}
+
+export interface SavvyOptions extends SocialDownloadOptions {
+  provider?: "auto" | "savethevideo" | "getindevice";
+  pollInterval?: number;
+  maxPolls?: number;
+  endpoints?: { savethevideo?: string; getindevice?: string };
+}
+
+export interface Savvy {
+  download(url: string | URL, options?: SavvyOptions): Promise<SocialResult>;
+  saveTheVideo(url: string | URL, options?: SavvyOptions): Promise<SocialResult>;
+  getInDevice(url: string | URL, options?: SavvyOptions): Promise<SocialResult>;
+  isValidUrl(url: unknown): boolean;
+  normalizeUrl(url: string | URL): string;
+}
+
 export interface Scraper {
   readonly client: Client;
   readonly config: ResolvedConfig;
@@ -307,6 +397,20 @@ export interface Scraper {
   tiktok: Tiktok;
   microlink: Microlink;
   savetube: Savetube;
+  instagram: SocialDownloader;
+  facebook: SocialDownloader;
+  twitter: SocialDownloader;
+  x: SocialDownloader;
+  pinterest: SocialDownloader;
+  threads: SocialDownloader;
+  reddit: SocialDownloader;
+  spotify: SocialDownloader;
+  soundcloud: SocialDownloader;
+  capcut: SocialDownloader;
+  mediafire: SocialDownloader;
+  snackvideo: SocialDownloader;
+  social: Social;
+  savvy: Savvy;
 }
 
 export function createScraper(config?: ScrapeConfig): Scraper;
@@ -316,6 +420,20 @@ export const fetchPage: Scraper["fetchPage"];
 export const tiktok: Tiktok;
 export const microlink: Microlink;
 export const savetube: Savetube;
+export const instagram: SocialDownloader;
+export const facebook: SocialDownloader;
+export const twitter: SocialDownloader;
+export const x: SocialDownloader;
+export const pinterest: SocialDownloader;
+export const threads: SocialDownloader;
+export const reddit: SocialDownloader;
+export const spotify: SocialDownloader;
+export const soundcloud: SocialDownloader;
+export const capcut: SocialDownloader;
+export const mediafire: SocialDownloader;
+export const snackvideo: SocialDownloader;
+export const social: Social;
+export const savvy: Savvy;
 export const DEVICE_PRESETS: Readonly<Record<DevicePresetName, Readonly<Viewport>>>;
 
 declare const defaultScraper: Scraper;
