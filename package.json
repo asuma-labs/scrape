@@ -1,1 +1,60 @@
-rar
+{
+  "name": "@asuma-labs/scrape",
+  "version": "1.0.0",
+  "description": "Lightweight, modular, runtime-agnostic scraping toolkit by Asuma Labs",
+  "type": "module",
+  "main": "./src/index.js",
+  "module": "./src/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./core": {
+      "types": "./types/core.d.ts",
+      "default": "./src/core/index.js"
+    },
+    "./scrapers": {
+      "types": "./types/scrapers.d.ts",
+      "default": "./src/scrapers/index.js"
+    },
+    "./extractors": {
+      "types": "./types/extractors.d.ts",
+      "default": "./src/extractors/index.js"
+    },
+    "./utils": {
+      "types": "./types/utils.d.ts",
+      "default": "./src/utils/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "types",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/asuma-labs/scrape.git"
+  },
+  "bugs": {
+    "url": "https://github.com/asuma-labs/scrape/issues"
+  },
+  "homepage": "https://github.com/asuma-labs/scrape#readme",
+  "keywords": ["scraper", "scraping", "downloader", "tiktok", "screenshot", "fetch", "esm"],
+  "license": "MIT"
+}
