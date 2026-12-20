@@ -9,10 +9,10 @@ One shared HTTP engine, small provider-specific scrapers on top, and a consisten
 - Runtime-agnostic core built on `fetch`, `AbortController`, `URL` and `URLSearchParams`. No Node, Bun or Deno specific APIs in `src/`.
 - Shared HTTP client: GET/POST/PUT/PATCH/DELETE, query params, JSON and form bodies, timeouts, `AbortSignal`, retries with exponential backoff, redirect handling and response size limits.
 - Safe by default: private, loopback and link-local destinations are blocked, every redirect hop is revalidated, and credentials never end up in error messages.
-- Scrapers: TikTok downloader (tikwm), website screenshots (Microlink), YouTube downloader (Savetube), social media downloaders (Instagram, Facebook, Twitter/X, Pinterest, Threads, Reddit, Spotify, SoundCloud, CapCut, MediaFire, SnackVideo, plus the multi-platform `savvy`), and a generic `scrape()` / `fetchPage()`.
+- Scrapers: TikTok downloader (tikwm -> tikmate -> twitterpicker -> ikdownloader -> downloader-im provider fallback), website screenshots (Microlink), YouTube downloader (Savetube), social media downloaders (Instagram, Facebook, Twitter/X, Pinterest, Threads, Reddit, Spotify, SoundCloud, CapCut, MediaFire, SnackVideo, plus the multi-platform `savvy`), and a generic `scrape()` / `fetchPage()`.
 - Typed errors (`ScrapeError`, `RequestError`, `TimeoutError`, `ValidationError`, `ResponseError`).
 - TypeScript declarations included.
-- One runtime dependency: `cheerio`, loaded lazily and only used by `scrape()`.
+- One runtime dependency: `cheerio`, loaded lazily and only used by `scrape()` and the TikTok providers that parse HTML.
 
 ## Installation
 
@@ -24,7 +24,7 @@ bun add github:asuma-labs/scrape
 Pin a release:
 
 ```
-npm install github:asuma-labs/scrape#v1.0.0
+npm install github:asuma-labs/scrape#v2.0.0
 ```
 
 Update:
@@ -59,7 +59,7 @@ const response = await fetchPage("https://example.com");
 console.log(response.status, response.data.length);
 
 const video = await tiktok.download("https://www.tiktok.com/@username/video/123456");
-console.log(video.data.video.playHd);
+console.log(video.provider, video.data.media[0].url);
 
 const shots = await microlink.screenshot("https://google.com");
 console.log(shots.data.screenshots);
@@ -135,34 +135,50 @@ Safe GET that returns the shared response format with the body as text:
 
 ### `tiktok.download(url, options?)`
 
-Uses `https://www.tikwm.com/api/`.
+One public downloader with internal providers chained as fallback — there are no `tiktok2`/`tiktok4`-style variants. Providers are tried in this order until one returns media:
+
+`tikwm` -> `tikmate` -> `twitterpicker` -> `ikdownloader` -> `downloader-im`
+
+The last provider is adapted from "TikTok Downloader Detail" by Rin imup (base: downloader.im); it reads the public TikTok page's embedded JSON directly. All of these are third-party services that can be flaky or rate-limited, which is exactly why the chain exists.
 
 ```js
 const result = await tiktok.download("https://www.tiktok.com/@user/video/123", { hd: true });
+console.log(result.provider); // whichever provider succeeded
+console.log(result.data.media[0].url);
 ```
+
+The result shape is identical to the other social downloaders, whichever provider answered:
 
 ```js
 {
   status: true,
   code: 200,
-  provider: "tikwm",
-  message: "success",
+  provider: "tikwm", // or "tikmate" | "twitterpicker" | "ikdownloader" | "downloader-im"
   data: {
-    id, url, type: "video" | "slideshow", title, region, duration, createdAt,
-    cover, originCover,
-    video: { play, playWatermark, playHd, size, sizeWatermark, sizeHd },
-    images: [],
-    music: { id, title, url, cover, author, original, duration },
-    author: { id, username, nickname, avatar },
-    stats: { plays, likes, comments, shares, downloads, collects }
-  },
-  raw: { /* original provider response */ }
+    platform: "tiktok",
+    url, id, title, description,
+    author: { name, username, avatar },
+    thumbnail, duration, // seconds
+    media: [{ type: "video" | "image" | "audio", url, quality, width, height, extension, size }]
+  }
+  // raw: provider payload, only with { includeRaw: true }
 }
 ```
 
-Options: `hd` (default `true`), `includeRaw` (default `true`), `endpoint`, plus any request option. Missing fields are `null`. Relative media paths returned by the provider are resolved to absolute URLs. Provider failures throw `ResponseError` with code `ERR_PROVIDER` (or `ERR_RATE_LIMITED`) and `details.providerCode`. Calls are spaced by about 1.1 seconds to respect the provider's free tier limit.
+Video variants are separate `media` entries with quality labels (`"HD"`, `"SD"`, `"no watermark"`, `"watermark"`, bitrate labels, or the provider's own label); slideshow photos are `image` entries and the music track is an `audio` entry. Unknown fields are `null`.
 
-Also available: `tiktok.isValidUrl(url)` and `tiktok.normalizeUrl(url)`.
+> **Breaking change in 2.0.0:** the old TikTok-specific shape (`data.video.play`/`playHd`, `data.images`, `data.music`, `data.stats`, `data.type`, `data.cover`, top-level `message`, `raw` included by default) is gone. Read `data.media` instead, and pass `{ includeRaw: true }` if you need the provider payload.
+
+Options:
+
+- `hd` (default `true`) — asks tikwm for HD and orders HD variants first where a provider offers both.
+- `includeRaw` (default `false`).
+- `provider` — `"auto"` (default, the full chain) or one provider name to force it. A forced provider throws its original error (for example `ERR_RATE_LIMITED` from tikwm).
+- `providers` — an explicit ordered subset of the chain, e.g. `{ providers: ["tikmate", "tikwm"] }`. Mutually exclusive with a non-`"auto"` `provider`.
+- `endpoint` — alias for `endpoints.tikwm`. `endpoints: { tikwm, tikmate, twitterpicker, ikdownloader, "downloader-im" }` overrides provider base/endpoint URLs (`tikwm` is the full endpoint URL, the others are bases; `downloader-im` fetches the TikTok page itself, so its value is the referer page).
+- Any request option (`timeout`, `headers`, `signal`, ...). Per-provider attempts default to `retries: 0` because falling back to the next provider is the retry mechanism; pass `retries` explicitly to retry within a provider. Tikwm calls are additionally spaced by about 1.1 seconds to respect its free-tier limit.
+
+If every provider fails, a `ResponseError` with code `ERR_PROVIDER` is thrown and `error.details.providers` lists each provider's `{ provider, code, message, status? }`. Aborting via `signal` stops the chain immediately. Also available: `tiktok.isValidUrl(url)` and `tiktok.normalizeUrl(url)`.
 
 ### `microlink.screenshot(url, options?)`
 

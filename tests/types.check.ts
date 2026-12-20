@@ -24,7 +24,17 @@ async function main(): Promise<void> {
   const scraper = createScraper({ timeout: 15000, retries: 2, headers: { "User-Agent": "MyScraper/1.0" } });
   const video: TiktokResult = await tiktok.download("https://www.tiktok.com/@u/video/1", { hd: true });
   const id: string | null = video.data.id;
-  const play: string | null = video.data.video.playHd;
+  const play: string = video.data.media[0].url;
+  const platform: "tiktok" = video.data.platform;
+  const providerName: "tikwm" | "tikmate" | "twitterpicker" | "ikdownloader" | "downloader-im" = video.provider;
+  const forced: TiktokResult = await tiktok.download("https://www.tiktok.com/@u/video/1", {
+    provider: "tikmate",
+    providers: undefined,
+    endpoints: { tikwm: "https://www.tikwm.com/api/", "downloader-im": "https://downloader.im/tiktok-downloader" }
+  });
+  const chained: TiktokResult = await tiktok.download("https://www.tiktok.com/@u/video/1", {
+    providers: ["tikmate", "tikwm"]
+  });
   const shots: ScreenshotResult = await microlink.screenshot("https://google.com", {
     devices: ["phone", { name: "wide", width: 2000, height: 1000 }]
   });
@@ -59,7 +69,7 @@ async function main(): Promise<void> {
     if (error instanceof TimeoutError) console.log(error.code);
     else if (error instanceof ScrapeError) console.log(error.status);
   }
-  void [id, play, url, title, html, dl, a, t, normalized, extractMetadata, mediaUrl, mediaType, authorName, auto, tweet, formatId, direct, valid, platforms];
+  void [id, play, platform, providerName, forced, chained, url, title, html, dl, a, t, normalized, extractMetadata, mediaUrl, mediaType, authorName, auto, tweet, formatId, direct, valid, platforms];
 }
 
 void main();

@@ -135,71 +135,30 @@ export type FetchPageOptions = Omit<RequestOptions, "method" | "json" | "form" |
 
 export interface ProviderOptions extends Omit<RequestOptions, "method" | "json" | "form" | "body" | "params" | "responseType"> {}
 
+export type TiktokProvider = "tikwm" | "tikmate" | "twitterpicker" | "ikdownloader" | "downloader-im";
+
 export interface TiktokDownloadOptions extends ProviderOptions {
   hd?: boolean;
   includeRaw?: boolean;
+  /** Alias for `endpoints.tikwm` (the full tikwm endpoint URL). */
   endpoint?: string;
+  endpoints?: Partial<Record<TiktokProvider, string>>;
+  /** Force one provider, or "auto" (default) for the fallback chain. */
+  provider?: "auto" | TiktokProvider;
+  /** Explicit provider chain, tried in order. Mutually exclusive with a non-"auto" `provider`. */
+  providers?: TiktokProvider[];
 }
 
-export interface TiktokVideoUrls {
-  play: string | null;
-  playWatermark: string | null;
-  playHd: string | null;
-  size: number | null;
-  sizeWatermark: number | null;
-  sizeHd: number | null;
-}
-
-export interface TiktokMusic {
-  id: string | null;
-  title: string | null;
-  url: string | null;
-  cover: string | null;
-  author: string | null;
-  original: boolean | null;
-  duration: number | null;
-}
-
-export interface TiktokAuthor {
-  id: string | null;
-  username: string | null;
-  nickname: string | null;
-  avatar: string | null;
-}
-
-export interface TiktokStats {
-  plays: number | null;
-  likes: number | null;
-  comments: number | null;
-  shares: number | null;
-  downloads: number | null;
-  collects: number | null;
-}
-
-export interface TiktokData {
-  id: string | null;
-  url: string;
-  type: "video" | "slideshow";
-  title: string | null;
-  region: string | null;
-  duration: number | null;
-  createdAt: string | null;
-  cover: string | null;
-  originCover: string | null;
-  video: TiktokVideoUrls;
-  images: string[];
-  music: TiktokMusic;
-  author: TiktokAuthor;
-  stats: TiktokStats;
+export interface TiktokData extends Omit<SocialData, "platform"> {
+  platform: "tiktok";
 }
 
 export interface TiktokResult {
   status: true;
   code: 200;
-  provider: "tikwm";
-  message: string;
+  provider: TiktokProvider;
   data: TiktokData;
-  raw?: Record<string, unknown>;
+  raw?: unknown;
 }
 
 export interface Tiktok {

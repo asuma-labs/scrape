@@ -4,10 +4,12 @@ const url = process.argv[2] ?? "https://www.tiktok.com/@username/video/123456789
 
 try {
   const result = await tiktok.download(url, { hd: true });
-  console.log(result.data.title);
-  console.log(result.data.video.playHd ?? result.data.video.play);
-  console.log(result.data.author.username, result.data.stats.likes);
+  console.log(result.provider, result.data.title);
+  for (const item of result.data.media) {
+    console.log(item.type, item.quality, item.url);
+  }
+  console.log(result.data.author.username);
 } catch (error) {
-  if (error instanceof ScrapeError) console.error(error.code, error.message);
+  if (error instanceof ScrapeError) console.error(error.code, error.message, error.details);
   else throw error;
 }

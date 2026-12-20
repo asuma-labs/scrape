@@ -11,6 +11,10 @@ import type {
   SocialDownloader,
   SocialPlatform,
   Tiktok,
+  TiktokData,
+  TiktokDownloadOptions,
+  TiktokProvider,
+  TiktokResult,
   Viewport,
   DeviceInput,
   DevicePresetName
@@ -25,6 +29,10 @@ export {
   SocialDownloader,
   SocialPlatform,
   Tiktok,
+  TiktokData,
+  TiktokDownloadOptions,
+  TiktokProvider,
+  TiktokResult,
   Viewport
 } from "./index.js";
 export { DEVICE_PRESETS } from "./index.js";
