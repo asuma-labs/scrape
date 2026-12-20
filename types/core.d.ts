@@ -1,0 +1,21 @@
+export {
+  Client,
+  DEFAULT_CONFIG,
+  ErrorOptions,
+  FetchLike,
+  HeadersInput,
+  HttpMethod,
+  RequestError,
+  RequestOptions,
+  ResolvedConfig,
+  ResponseError,
+  ResponseType,
+  ScrapeConfig,
+  ScrapeError,
+  ScrapeResponse,
+  TimeoutError,
+  VERSION,
+  ValidationError,
+  createClient,
+  mergeConfig
+} from "./index.js";
