@@ -5,13 +5,18 @@ import {
   scrape,
   fetchPage,
   savetube,
+  instagram,
+  social,
+  savvy,
+  x,
   ScrapeError,
   TimeoutError,
   type ScreenshotResult,
+  type SocialResult,
   type TiktokResult
 } from "@asuma-labs/scrape";
 import { createClient } from "@asuma-labs/scrape/core";
-import { createTiktok } from "@asuma-labs/scrape/scrapers";
+import { createInstagram, createSavvy, createSocial, createTiktok } from "@asuma-labs/scrape/scrapers";
 import { extractMetadata } from "@asuma-labs/scrape/extractors";
 import { normalizeUrl } from "@asuma-labs/scrape/utils";
 
@@ -33,6 +38,20 @@ async function main(): Promise<void> {
   const json = await client.get<{ a: number }>("https://example.com/api");
   const a: number = json.data.a;
   const t = createTiktok(client, { minInterval: 0 });
+  const reel: SocialResult = await instagram.download("https://www.instagram.com/reel/Cabc123/", { includeRaw: true });
+  const mediaUrl: string = reel.data.media[0].url;
+  const mediaType: "video" | "image" | "audio" | "file" = reel.data.media[0].type;
+  const authorName: string | null = reel.data.author.name;
+  const auto = await social.download("https://x.com/a/status/123", { fallback: "savvy", pollInterval: 500 });
+  const tweet = await x.download("https://x.com/a/status/123");
+  const viaSavvy = await savvy.download("https://vimeo.com/123456", { provider: "auto", maxPolls: 10 });
+  const formatId: string | null | undefined = viaSavvy.data.media[0].formatId;
+  const direct = await savvy.getInDevice("https://www.tiktok.com/@a/video/123");
+  const ig = createInstagram(client);
+  const sc = createSocial(client);
+  const sv = createSavvy(client);
+  const valid: boolean = ig.isValidUrl("https://www.instagram.com/p/Cabc123/") && sc.isValidUrl("https://redd.it/abc") && sv.isValidUrl("https://t.me/c/1");
+  const platforms: readonly string[] = scraper.social.platforms;
   const normalized: string = normalizeUrl("example.com");
   try {
     await scraper.request("https://example.com");
@@ -40,7 +59,7 @@ async function main(): Promise<void> {
     if (error instanceof TimeoutError) console.log(error.code);
     else if (error instanceof ScrapeError) console.log(error.status);
   }
-  void [id, play, url, title, html, dl, a, t, normalized, extractMetadata];
+  void [id, play, url, title, html, dl, a, t, normalized, extractMetadata, mediaUrl, mediaType, authorName, auto, tweet, formatId, direct, valid, platforms];
 }
 
 void main();

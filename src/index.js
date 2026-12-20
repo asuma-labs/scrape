@@ -13,7 +13,27 @@ export function createScraper(config = {}) {
 
 const defaultScraper = createScraper();
 
-export const { scrape, fetchPage, tiktok, microlink, savetube } = defaultScraper;
+export const {
+  scrape,
+  fetchPage,
+  tiktok,
+  microlink,
+  savetube,
+  instagram,
+  facebook,
+  twitter,
+  x,
+  pinterest,
+  threads,
+  reddit,
+  spotify,
+  soundcloud,
+  capcut,
+  mediafire,
+  snackvideo,
+  social,
+  savvy
+} = defaultScraper;
 export { createClient } from "./core/client.js";
 export { DEFAULT_CONFIG, VERSION, mergeConfig } from "./core/config.js";
 export { ScrapeError, RequestError, TimeoutError, ValidationError, ResponseError } from "./core/errors.js";
