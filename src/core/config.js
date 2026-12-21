@@ -6,7 +6,7 @@ import {
   isPlainObject
 } from "../utils/validate.js";
 
-export const VERSION = "2.0.0";
+export const VERSION = "2.0.1";
 
 const HTTP_METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
 

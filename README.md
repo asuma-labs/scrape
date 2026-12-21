@@ -9,7 +9,7 @@ One shared HTTP engine, small provider-specific scrapers on top, and a consisten
 - Runtime-agnostic core built on `fetch`, `AbortController`, `URL` and `URLSearchParams`. No Node, Bun or Deno specific APIs in `src/`.
 - Shared HTTP client: GET/POST/PUT/PATCH/DELETE, query params, JSON and form bodies, timeouts, `AbortSignal`, retries with exponential backoff, redirect handling and response size limits.
 - Safe by default: private, loopback and link-local destinations are blocked, every redirect hop is revalidated, and credentials never end up in error messages.
-- Scrapers: TikTok downloader (tikwm -> tikmate -> twitterpicker -> ikdownloader -> downloader-im provider fallback), website screenshots (Microlink), YouTube downloader (Savetube), social media downloaders (Instagram, Facebook, Twitter/X, Pinterest, Threads, Reddit, Spotify, SoundCloud, CapCut, MediaFire, SnackVideo, plus the multi-platform `savvy`), and a generic `scrape()` / `fetchPage()`.
+- Scrapers: TikTok downloader (downloader-im -> tikmate -> tikwm -> twitterpicker -> ikdownloader provider fallback), website screenshots (Microlink), YouTube downloader (Savetube), social media downloaders (Instagram, Facebook, Twitter/X, Pinterest, Threads, Reddit, Spotify, SoundCloud, CapCut, MediaFire, SnackVideo, plus the multi-platform `savvy`), and a generic `scrape()` / `fetchPage()`.
 - Typed errors (`ScrapeError`, `RequestError`, `TimeoutError`, `ValidationError`, `ResponseError`).
 - TypeScript declarations included.
 - One runtime dependency: `cheerio`, loaded lazily and only used by `scrape()` and the TikTok providers that parse HTML.
@@ -24,7 +24,7 @@ bun add github:asuma-labs/scrape
 Pin a release:
 
 ```
-npm install github:asuma-labs/scrape#v2.0.0
+npm install github:asuma-labs/scrape#v2.0.1
 ```
 
 Update:
@@ -137,9 +137,9 @@ Safe GET that returns the shared response format with the body as text:
 
 One public downloader with internal providers chained as fallback — there are no `tiktok2`/`tiktok4`-style variants. Providers are tried in this order until one returns media:
 
-`tikwm` -> `tikmate` -> `twitterpicker` -> `ikdownloader` -> `downloader-im`
+`downloader-im` -> `tikmate` -> `tikwm` -> `twitterpicker` -> `ikdownloader`
 
-The last provider is adapted from "TikTok Downloader Detail" by Rin imup (base: downloader.im); it reads the public TikTok page's embedded JSON directly. All of these are third-party services that can be flaky or rate-limited, which is exactly why the chain exists.
+The first provider is adapted from "TikTok Downloader Detail" by Rin imup (base: downloader.im); it reads the public TikTok page's embedded JSON directly. The order comes from a live check on 2026-12-21 against a video and a photo post: downloader-im and tikmate succeeded on both (downloader-im returned the photo post's actual images), tikwm timed out when forced but won an auto call, and twitterpicker/ikdownloader failed both samples. All of these are third-party services that can be flaky or rate-limited, which is exactly why the chain exists.
 
 ```js
 const result = await tiktok.download("https://www.tiktok.com/@user/video/123", { hd: true });
@@ -153,7 +153,7 @@ The result shape is identical to the other social downloaders, whichever provide
 {
   status: true,
   code: 200,
-  provider: "tikwm", // or "tikmate" | "twitterpicker" | "ikdownloader" | "downloader-im"
+  provider: "downloader-im", // or "tikmate" | "tikwm" | "twitterpicker" | "ikdownloader"
   data: {
     platform: "tiktok",
     url, id, title, description,

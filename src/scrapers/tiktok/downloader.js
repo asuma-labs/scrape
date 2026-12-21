@@ -1,7 +1,10 @@
 /**
  * TikTok downloader with one public `download()` and internal providers
  * chained as fallback, in this order by default:
- * tikwm -> tikmate -> twitterpicker -> ikdownloader -> downloader-im.
+ * downloader-im -> tikmate -> tikwm -> twitterpicker -> ikdownloader.
+ * Order set from a live check on 2026-12-21: downloader-im and tikmate
+ * succeeded on both a video and a photo post, tikwm timed out when forced
+ * (but won an auto call), twitterpicker and ikdownloader failed both.
  *
  * The downloader-im provider is adapted to this package's house style from
  * "TikTok Downloader Detail" by Rin imup (base: https://downloader.im/tiktok-downloader).
@@ -27,7 +30,7 @@ import {
   text
 } from "../social/shared.js";
 
-const PROVIDER_ORDER = ["tikwm", "tikmate", "twitterpicker", "ikdownloader", "downloader-im"];
+const PROVIDER_ORDER = ["downloader-im", "tikmate", "tikwm", "twitterpicker", "ikdownloader"];
 const RETRY_METHODS = ["GET", "HEAD", "OPTIONS", "PUT", "DELETE", "POST"];
 const MOBILE_UA =
   "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36";

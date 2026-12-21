@@ -182,7 +182,7 @@ function assertUnifiedShape(result, provider) {
 
 test("tikwm maps into the unified social shape", async () => {
   const { fetch, tiktok } = setup(routed());
-  const result = await tiktok.download(VIDEO_URL);
+  const result = await tiktok.download(VIDEO_URL, { provider: "tikwm" });
   assertUnifiedShape(result, "tikwm");
   assert.equal(result.data.id, "7720189789248539910");
   assert.equal(result.data.title, "Hello world");
@@ -217,7 +217,7 @@ test("tikwm maps into the unified social shape", async () => {
 
 test("hd can be disabled and raw can be included", async () => {
   const { fetch, tiktok } = setup(routed());
-  const result = await tiktok.download(VIDEO_URL, { hd: false, includeRaw: true });
+  const result = await tiktok.download(VIDEO_URL, { provider: "tikwm", hd: false, includeRaw: true });
   assert.equal(new URLSearchParams(fetch.calls[0].body).get("hd"), "0");
   assert.equal(result.data.media[0].quality, "no watermark");
   assert.equal(result.raw.code, 0);
@@ -227,7 +227,7 @@ test("slideshow posts expose images and audio as media entries", async () => {
   const payload = structuredClone(TIKWM_OK);
   payload.data.images = ["https://cdn.example.com/1.jpg", "/img/2.jpg", "javascript:alert(1)"];
   const { tiktok } = setup(routed({ "www.tikwm.com": () => jsonResponse(payload) }));
-  const { data } = await tiktok.download(VIDEO_URL);
+  const { data } = await tiktok.download(VIDEO_URL, { provider: "tikwm" });
   assert.deepEqual(
     data.media.filter((m) => m.type === "image").map((m) => m.url),
     ["https://cdn.example.com/1.jpg", "https://www.tikwm.com/img/2.jpg"]
@@ -248,15 +248,15 @@ test("every provider returns identical data keys", async () => {
   assert.deepEqual(Object.keys(tiktok), ["download", "isValidUrl", "normalizeUrl"]);
 });
 
-test("fallback: tikwm error moves to tikmate", async () => {
+test("fallback: downloader-im error moves to tikmate", async () => {
   const { fetch, tiktok } = setup(
-    routed({ "www.tikwm.com": () => jsonResponse({ code: -1, msg: "Url parsing is failed! Please check url." }) })
+    routed({ "www.tiktok.com": () => htmlResponse("<html><head><title>Login</title></head><body>login wall</body></html>") })
   );
   const result = await tiktok.download(VIDEO_URL);
   assert.equal(result.provider, "tikmate");
   assert.deepEqual(
     fetch.calls.map((c) => new URL(c.url).hostname),
-    ["www.tikwm.com", "api.tikmate.app"]
+    ["www.tiktok.com", "api.tikmate.app"]
   );
 });
 
@@ -287,11 +287,11 @@ test("all providers failing throws one ERR_PROVIDER with per-provider details", 
     assert.equal(error.code, "ERR_PROVIDER");
     assert.deepEqual(
       error.details.providers.map((p) => p.provider),
-      ["tikwm", "tikmate", "twitterpicker", "ikdownloader", "downloader-im"]
+      ["downloader-im", "tikmate", "tikwm", "twitterpicker", "ikdownloader"]
     );
-    assert.match(error.details.providers[0].message, /tikwm broke/);
-    assert.equal(error.details.providers[2].status, 522);
-    assert.equal(error.details.providers[4].code, "ERR_NO_MEDIA");
+    assert.equal(error.details.providers[0].code, "ERR_NO_MEDIA");
+    assert.match(error.details.providers[2].message, /tikwm broke/);
+    assert.equal(error.details.providers[3].status, 522);
     return true;
   });
 });
@@ -521,10 +521,10 @@ test("explicit retries retry a provider POST; the default is fallback instead", 
   assert.equal(result.status, true);
   assert.equal(fetch.calls.length, 2);
 
-  const fallback = setup(routed({ "www.tikwm.com": () => new Response("busy", { status: 503 }) }));
+  const fallback = setup(routed({ "www.tiktok.com": () => new Response("busy", { status: 503 }) }));
   const fallbackResult = await fallback.tiktok.download(VIDEO_URL);
   assert.equal(fallbackResult.provider, "tikmate");
-  assert.equal(fallback.fetch.calls.filter((c) => c.url.includes("tikwm")).length, 1);
+  assert.equal(fallback.fetch.calls.filter((c) => c.url.includes("www.tiktok.com")).length, 1);
 });
 
 test("tikwm requests are spaced to respect the provider rate limit", async () => {
